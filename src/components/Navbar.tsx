@@ -1,8 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Home, Trophy, Calendar, Users, Radio, ArrowLeftRight } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Home, Trophy, Calendar, Users, Radio, ArrowLeftRight, LogOut } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 const navItems = [
   { href: '/', label: 'Home', icon: Home },
@@ -15,6 +17,26 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSignedIn(!!data.session);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(!!session);
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    router.push('/');
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
@@ -44,10 +66,31 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden sm:flex items-center gap-2 text-xs text-zinc-400 shrink-0">
-          <span className="px-2 py-1 rounded-md bg-zinc-900 border border-zinc-800">
-            Season 1
-          </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {signedIn ? (
+            <>
+              <Link
+                href="/claim"
+                className="hidden sm:inline-block px-2.5 py-1 rounded-md bg-emerald-950 border border-emerald-800 text-xs text-emerald-300 hover:bg-emerald-900 transition"
+              >
+                My Club
+              </Link>
+              <button
+                onClick={handleSignOut}
+                title="Sign out"
+                className="p-1.5 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white transition"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-xs font-semibold text-zinc-950 transition"
+            >
+              Sign In
+            </Link>
+          )}
         </div>
       </div>
     </header>
