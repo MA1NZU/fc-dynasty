@@ -1,69 +1,85 @@
-import Image from "next/image";
+import { supabase } from '@/lib/supabase';
 
-export default function Home() {
+export const dynamic = 'force-dynamic';
+
+type Club = {
+  id: string;
+  name: string;
+  primary_color: string;
+  is_bot: boolean;
+  played: number;
+  gf: number;
+  ga: number;
+  points: number;
+  budget: number;
+};
+
+export default async function HomePage() {
+  const { data: clubs, error } = await supabase
+    .from('clubs')
+    .select('id, name, primary_color, is_bot, played, gf, ga, points, budget')
+    .order('points', { ascending: false })
+    .order('gf', { ascending: false });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-zinc-950 text-zinc-100 p-6 md:p-10">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">FC Dynasty</h1>
+            <p className="text-sm text-zinc-400">Premier Division • Season 1</p>
+          </div>
+          <span className="rounded-full bg-emerald-950 border border-emerald-800 px-3 py-1 text-xs font-medium text-emerald-300">
+            Live Table
+          </span>
+        </header>
+
+        {error && (
+          <div className="rounded-lg border border-red-900 bg-red-950/50 p-4 text-sm text-red-300">
+            Error loading clubs: {error.message}
+          </div>
+        )}
+
+        <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-zinc-900 text-xs uppercase text-zinc-400 border-b border-zinc-800">
+              <tr>
+                <th className="px-4 py-3 w-12">#</th>
+                <th className="px-4 py-3">Club</th>
+                <th className="px-4 py-3 text-center">P</th>
+                <th className="px-4 py-3 text-center">GF</th>
+                <th className="px-4 py-3 text-center">GA</th>
+                <th className="px-4 py-3 text-center">GD</th>
+                <th className="px-4 py-3 text-center font-bold text-zinc-200">Pts</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-800/70">
+              {(clubs as Club[] | null)?.map((club, idx) => (
+                <tr key={club.id} className="hover:bg-zinc-800/40 transition">
+                  <td className="px-4 py-3 font-mono text-zinc-400">{idx + 1}</td>
+                  <td className="px-4 py-3 flex items-center gap-3 font-medium">
+                    <span
+                      className="h-3 w-3 rounded-full shrink-0"
+                      style={{ backgroundColor: club.primary_color }}
+                    />
+                    <span>{club.name}</span>
+                    {club.is_bot && (
+                      <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                        Bot
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-center text-zinc-300">{club.played}</td>
+                  <td className="px-4 py-3 text-center text-zinc-300">{club.gf}</td>
+                  <td className="px-4 py-3 text-center text-zinc-300">{club.ga}</td>
+                  <td className="px-4 py-3 text-center text-zinc-300">{club.gf - club.ga}</td>
+                  <td className="px-4 py-3 text-center font-bold text-white">{club.points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
