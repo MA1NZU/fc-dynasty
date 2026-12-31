@@ -1,7 +1,5 @@
 import { supabase } from '@/lib/supabase';
 
-export const dynamic = 'force-dynamic';
-
 type Club = {
   id: string;
   name: string;
