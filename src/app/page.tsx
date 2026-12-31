@@ -1,100 +1,96 @@
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 
-type Club = {
-  id: string;
-  name: string;
-  primary_color: string;
-  is_bot: boolean;
-  played: number;
-  gf: number;
-  ga: number;
-  points: number;
-  budget: number;
-};
-
-async function LeagueTable() {
-  const { data: clubs, error } = await supabase
-    .from('clubs')
-    .select('id, name, primary_color, is_bot, played, gf, ga, points, budget')
-    .order('points', { ascending: false })
-    .order('gf', { ascending: false });
-
-  if (error) {
-    return (
-      <div className="rounded-lg border border-red-900 bg-red-950/50 p-4 text-sm text-red-300">
-        Error loading clubs: {error.message}
-      </div>
-    );
-  }
+async function DashboardStats() {
+  const [{ data: league }, { count: clubCount }, { count: matchCount }] = await Promise.all([
+    supabase.from('leagues').select('name, season_number, season_day').limit(1).single(),
+    supabase.from('clubs').select('*', { count: 'exact', head: true }),
+    supabase.from('matches').select('*', { count: 'exact', head: true }),
+  ]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60">
-      <table className="w-full text-sm text-left">
-        <thead className="bg-zinc-900 text-xs uppercase text-zinc-400 border-b border-zinc-800">
-          <tr>
-            <th className="px-4 py-3 w-12">#</th>
-            <th className="px-4 py-3">Club</th>
-            <th className="px-4 py-3 text-center">P</th>
-            <th className="px-4 py-3 text-center">GF</th>
-            <th className="px-4 py-3 text-center">GA</th>
-            <th className="px-4 py-3 text-center">GD</th>
-            <th className="px-4 py-3 text-center font-bold text-zinc-200">Pts</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-800/70">
-          {(clubs as Club[] | null)?.map((club, idx) => (
-            <tr key={club.id} className="hover:bg-zinc-800/40 transition">
-              <td className="px-4 py-3 font-mono text-zinc-400">{idx + 1}</td>
-              <td className="px-4 py-3 flex items-center gap-3 font-medium">
-                <span
-                  className="h-3 w-3 rounded-full shrink-0"
-                  style={{ backgroundColor: club.primary_color }}
-                />
-                <span>{club.name}</span>
-                {club.is_bot && (
-                  <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
-                    Bot
-                  </span>
-                )}
-              </td>
-              <td className="px-4 py-3 text-center text-zinc-300">{club.played}</td>
-              <td className="px-4 py-3 text-center text-zinc-300">{club.gf}</td>
-              <td className="px-4 py-3 text-center text-zinc-300">{club.ga}</td>
-              <td className="px-4 py-3 text-center text-zinc-300">{club.gf - club.ga}</td>
-              <td className="px-4 py-3 text-center font-bold text-white">{club.points}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <p className="text-xs uppercase tracking-wider text-zinc-400">Active League</p>
+        <p className="mt-1 text-xl font-bold text-white">{league?.name ?? 'Premier Division'}</p>
+        <p className="mt-1 text-xs text-zinc-400">
+          Season {league?.season_number ?? 1} • Day {league?.season_day ?? 1} of 30
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <p className="text-xs uppercase tracking-wider text-zinc-400">Clubs</p>
+        <p className="mt-1 text-xl font-bold text-white">{clubCount ?? 0}</p>
+        <p className="mt-1 text-xs text-zinc-400">10-team division with bots</p>
+      </div>
+
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <p className="text-xs uppercase tracking-wider text-zinc-400">Scheduled Fixtures</p>
+        <p className="mt-1 text-xl font-bold text-white">{matchCount ?? 0}</p>
+        <p className="mt-1 text-xs text-zinc-400">Double round-robin</p>
+      </div>
     </div>
   );
 }
 
+const quickLinks = [
+  { href: '/league', title: 'League Table', desc: 'Standings, goal difference, and bot clubs' },
+  { href: '/squad', title: 'Squad & Tactics', desc: 'Inspect your 16-player roster, stamina, and ratings' },
+  { href: '/fixtures', title: 'Fixtures', desc: 'Upcoming matchdays and kickoff schedule' },
+  { href: '/matchday', title: 'Live Matchday', desc: 'Commentary, 2D pitch highlights, and live subs' },
+];
+
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100 p-6 md:p-10">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">FC Dynasty</h1>
-            <p className="text-sm text-zinc-400">Premier Division • Season 1</p>
-          </div>
-          <span className="rounded-full bg-emerald-950 border border-emerald-800 px-3 py-1 text-xs font-medium text-emerald-300">
-            Live Table
-          </span>
-        </header>
+    <div className="space-y-8">
+      <section className="rounded-2xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/60 to-zinc-950 p-6 md:p-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+          30-Day Dynasty
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Welcome to FC Dynasty</h1>
+        <p className="mt-2 max-w-xl text-sm text-zinc-300">
+          Manage your club across 30-day seasons, make live tactical changes and subs during daily
+          kickoffs, and build a lasting dynasty against your friends.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/league"
+            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-medium text-white transition"
+          >
+            View League Table
+          </Link>
+          <Link
+            href="/matchday"
+            className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-200 transition"
+          >
+            Open Matchday
+          </Link>
+        </div>
+      </section>
 
-        <Suspense
-          fallback={
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-8 text-center text-sm text-zinc-400">
-              Loading league table...
-            </div>
-          }
-        >
-          <LeagueTable />
-        </Suspense>
-      </div>
-    </main>
+      <Suspense
+        fallback={
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 text-sm text-zinc-400">
+            Loading season overview...
+          </div>
+        }
+      >
+        <DashboardStats />
+      </Suspense>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {quickLinks.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="rounded-xl border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-900 hover:border-zinc-700 p-5 transition"
+          >
+            <h2 className="font-semibold text-white">{item.title}</h2>
+            <p className="mt-1 text-sm text-zinc-400">{item.desc}</p>
+          </Link>
+        ))}
+      </section>
+    </div>
   );
 }
